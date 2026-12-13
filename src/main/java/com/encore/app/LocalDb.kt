@@ -117,6 +117,10 @@ data class Keeper(val id: String, val localPath: String?, val dlFailed: Int)
 
 @Dao
 abstract class AppDao {
+    // chats whose newest message is mine and already read by the other side (for the home ticks)
+    @Query("SELECT c.id FROM convs c JOIN messages m ON m.conversationId = c.id AND m.createdAt = c.lastAt AND m.senderId = c.lastSenderId WHERE m.id NOT LIKE 'local-%' AND m.id <= c.peerRead")
+    abstract fun observeReadChats(): Flow<List<String>>
+
     // messages
     @Query("SELECT * FROM (SELECT * FROM messages WHERE conversationId = :cid ORDER BY sortKey DESC LIMIT :limit) ORDER BY sortKey ASC")
     abstract fun observeMessages(cid: String, limit: Int): Flow<List<MessageEntity>>

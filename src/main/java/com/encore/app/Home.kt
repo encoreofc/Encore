@@ -1,14 +1,10 @@
 package com.encore.app
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.clickable
+import android.app.Activity
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,82 +12,43 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import kotlinx.coroutines.delay
 
-private val BadgeYellow = Color(0xFFFFC400)
-
-// champagne gold for the glass look (chips and the story "+"); BadgeYellow above is untouched
-private val GoldLight = Color(0xFFFFE08C)
-private val Gold = Color(0xFFF2B136)
-private val GoldDeep = Color(0xFFC98400)
-
-// thin specular light along the top edge, the detail that makes a surface read as glass
-private fun Modifier.topSheen(alpha: Float): Modifier = drawWithContent {
-    drawContent()
-    val inset = size.height * 0.45f
-    drawLine(
-        brush = Brush.horizontalGradient(
-            listOf(Color.Transparent, Color.White.copy(alpha = alpha), Color.Transparent)
-        ),
-        start = Offset(inset, 1.dp.toPx()),
-        end = Offset(size.width - inset, 1.dp.toPx()),
-        strokeWidth = 1.dp.toPx()
-    )
-}
+// the home screen is always dark, exactly like the design
+private val HomePalette = Palette(
+    dark = true,
+    bg = Color(0xFF060A0D), ink = Color.White, onInk = Color(0xFF111111),
+    muted = Color(0xFF7A7A7A), line = Color(0xFF191D20), soft = Color(0xFF101318),
+    mine = Color(0xFF101318), onMine = Color.White, theirs = Color(0xFF101318)
+)
+private val Red = Color(0xFFFF3742)
+private val Blue = Color(0xFF005FFF)
+private val Online = Color(0xFF20E070)
 
 // text size is fixed in dp, so the phone font size setting does not change it
 @Composable
 internal fun fs(v: Float) = with(LocalDensity.current) { v.dp.toSp() }
 
-// TODO: fill this in with your real group check (I haven't seen the Conv class)
-private fun isGroupChat(c: Conv): Boolean = false
-
-@Composable
-private fun EncoreChip(label: String, count: Int?, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    // selected: gold-infused glass (honey core, bright-to-deep gold rim); not selected: clean glass
-    val goldCore = Brush.verticalGradient(
-        listOf(Gold.copy(alpha = 0.40f), GoldDeep.copy(alpha = 0.18f))
-    )
-    val rim: Brush = if (selected) {
-        Brush.linearGradient(listOf(GoldLight, GoldDeep.copy(alpha = 0.75f)))
-    } else {
-        SolidColor(Ui.line)
+private fun homeTime(ms: Long): String {
+    val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+    val now = System.currentTimeMillis()
+    val pattern = when {
+        day.format(java.util.Date(ms)) == day.format(java.util.Date(now)) -> "h:mm a"
+        now - ms < 6L * 24 * 60 * 60 * 1000 -> "EEEE"
+        else -> "MM/dd/yy"
     }
-    Row(
-        modifier = Modifier
-            .height(28.dp)
-            .clip(shape)
-            .glassSurface(shape)
-            .then(if (selected) Modifier.background(goldCore) else Modifier)
-            .border(1.dp, rim, shape)
-            .topSheen(if (selected) 0.85f else 0.5f)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            label,
-            fontSize = fs(14f),
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) Ui.ink else Ui.muted
-        )
-        if (count != null && count > 0) {
-            Spacer(Modifier.width(6.dp))
-            Text(count.toString(), fontSize = fs(11f), color = Ui.muted)
-        }
-    }
+    return java.text.SimpleDateFormat(pattern, java.util.Locale.US).format(java.util.Date(ms))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,17 +66,13 @@ fun ChatListScreen(
     onAddStory: () -> Unit
 ) {
     // the chat list comes from the local database (kept up to date by Sync), so it shows instantly and works offline
-    var filter by remember { mutableStateOf(0) } // 0 All, 1 Unread, 2 Groups
+    var tab by remember { mutableStateOf(0) } // 0 Chats, 1 Mentions
     val chatsFlow = remember { Sync.convFlow() }
     val chatsState by chatsFlow.collectAsState(initial = null as List<Conv>?)
     val chats: List<Conv> = chatsState ?: emptyList()
     val loaded = chatsState != null
-    val unreadCount = chats.count { it.unread > 0 }
-    val shown: List<Conv> = when (filter) {
-        1 -> chats.filter { it.unread > 0 }
-        2 -> chats.filter { isGroupChat(it) }
-        else -> chats
-    }
+    val mentions = chats.filter { it.unread > 0 && it.last?.preview?.contains("@${me.username}", true) == true }
+    val shown = if (tab == 1) mentions else chats
     var sheet by remember { mutableStateOf(false) }
     var startDialog by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -187,298 +140,129 @@ fun ChatListScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Ui.bg)
-    ) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(start = 18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // your avatar shows up here only while you have a story; otherwise the header is just "Encore" as before
-                if (StoryStore.mine() != null) {
-                    StoryAvatar(
-                        me.id,
-                        me.displayName.ifBlank { me.username },
-                        40.dp,
-                        onOpenStory = onStories,
-                        mine = true
-                    )
-                    Spacer(Modifier.width(12.dp))
-                } else {
-                    Spacer(Modifier.width(0.dp))
-                }
-                Text(
-                    "Encore",
-                    fontSize = fs(20f),
-                    fontWeight = FontWeight.SemiBold,
-                    color = Ui.ink,
-                    modifier = Modifier.weight(1f)
-                )
-                Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = Ui.ink, modifier = Modifier.size(24.dp))
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Contacts", fontSize = fs(16f)) },
-                            onClick = {
-                                menu = false
-                                contactsOpen = true
+    val readFlow = remember { Db.dao(appCtx).observeReadChats() }
+    val readChats by readFlow.collectAsState(initial = emptyList())
+
+    // green dot: ask presence for the newest 20 direct chats every 30 seconds
+    var online by remember { mutableStateOf(emptySet<String>()) }
+    val peers = chats.filter { it.type != "group" }.mapNotNull { it.peer?.id }.take(20)
+    LaunchedEffect(peers) {
+        while (true) {
+            runIo({ peers.filter { runCatching { Api.presence(it).first }.getOrDefault(false) }.toSet() }) { r ->
+                r.onSuccess { online = it }
+            }
+            delay(30000L)
+        }
+    }
+
+    // light status/navigation icons while the dark home is visible
+    val view = LocalView.current
+    val themeDark = LocalPalette.current.dark
+    val bars = WindowCompat.getInsetsController((view.context as Activity).window, view)
+    SideEffect {
+        bars.isAppearanceLightStatusBars = contactsOpen && !themeDark
+        bars.isAppearanceLightNavigationBars = contactsOpen && !themeDark
+    }
+    DisposableEffect(themeDark) {
+        onDispose {
+            bars.isAppearanceLightStatusBars = !themeDark
+            bars.isAppearanceLightNavigationBars = !themeDark
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalPalette provides HomePalette) {
+            Column(Modifier.fillMaxSize().background(Ui.bg)) {
+                // header: my avatar (menu), title, compose button
+                Column(Modifier.background(Ui.soft).statusBarsPadding()) {
+                    Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 8.dp)) {
+                        Box(Modifier.align(Alignment.CenterStart)) {
+                            Box(Modifier.size(40.dp).clip(CircleShape).clickable { menu = true }) {
+                                if (Avatars.url(me.id) != null) Avatar(me.id, me.displayName.ifBlank { me.username }, 40.dp)
+                                else PatternAvatar(listOf(Pattern.Shippo), 40.dp)
                             }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Settings", fontSize = fs(16f)) },
-                            onClick = {
-                                menu = false
-                                onSettings()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Log out", fontSize = fs(16f)) },
-                            onClick = {
-                                menu = false
-                                onLogout()
-                            }
-                        )
-                    }
-                }
-            }
-
-            // your own story sits in the header; other people's stories show as rings on their avatars
-
-            // search pill (opens the same Search screen as before)
-            // search field: 48dp box, 7dp side margin, 3dp inner padding, 20dp radius, 24dp icon, 15 text starting at 48dp
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .padding(horizontal = 7.dp)
-                    .padding(3.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .glassSurface(RoundedCornerShape(20.dp))
-                        .clickable { onSearch() }
-                        .padding(start = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Search, contentDescription = "Search", tint = Ui.muted, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text("Search chats and people", color = Ui.muted, fontSize = fs(15f))
-                }
-            }
-
-            // filter chips
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .height(50.dp)
-                    .padding(horizontal = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                EncoreChip("All", null, filter == 0) { filter = 0 }
-                EncoreChip("Unread", unreadCount, filter == 1) { filter = 1 }
-                EncoreChip("Groups", null, filter == 2) { filter = 2 }
-                EncoreChip("Bots", null, false) { onBots() }
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = Ui.line)
-
-            if (loaded && shown.isEmpty()) {
-                Text(
-                    if (chats.isEmpty()) "No chats yet. Tap New Chat to start one." else "Nothing here",
-                    color = Ui.muted,
-                    fontSize = fs(16f),
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp)
-                )
-            }
-
-            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 80.dp)) {
-                items(shown, key = { it.id }) { c ->
-                    val p = c.peer
-                    // a contact shows under the name you gave them
-                    val name = ContactsStore.nameFor(p?.id, p?.displayName ?: "Unknown")
-                    val last = c.last
-                    val mineLast = last != null && !last.deleted && last.kind != "system" && last.senderId == me.id
-                    val preview = when {
-                        last == null -> "Say hello"
-                        last.deleted -> "Message deleted"
-                        last.kind == "system" -> last.preview ?: ""
-                        else -> last.preview ?: kindLabel(last.kind)
-                    }
-                    Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpen(c) }
-                            .padding(start = 11.dp, end = 15.dp, top = 9.dp, bottom = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        StoryAvatar(p?.id ?: c.id, name, 52.dp, onOpenStory = onStories)
-                        Spacer(Modifier.width(13.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    name,
-                                    fontSize = fs(16f),
-                                    fontWeight = FontWeight.Medium,
-                                    color = Ui.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                @Composable
+                                fun item(title: String, action: () -> Unit) = DropdownMenuItem(
+                                    text = { Text(title, fontSize = fs(16f)) },
+                                    onClick = { menu = false; action() }
                                 )
-                                Badge(p?.id, name = name)
-                            }
-                            Spacer(Modifier.height(3.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (mineLast) {
-                                    Icon(
-                                        Icons.Default.Done,
-                                        contentDescription = null,
-                                        tint = Ui.muted,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(4.dp))
+                                item("Profile", onProfile)
+                                item("Add story", onAddStory)
+                                if (StoryStore.mine() != null) item("My story") {
+                                    val i = StoryStore.groups.indexOf(StoryStore.mine())
+                                    if (i >= 0) onStories(StoryStore.groups, i, -1)
                                 }
-                                Text(
-                                    preview,
-                                    color = Ui.muted,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = fs(15f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                item("Contacts") { contactsOpen = true }
+                                item("Settings", onSettings)
+                                item("Log out", onLogout)
                             }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(timeLabel(last?.createdAt ?: c.updatedAt), color = Ui.muted, fontSize = fs(12f))
-                            if (c.unread > 0) {
-                                Spacer(Modifier.height(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 20.67.dp, minHeight = 20.67.dp)
-                                        .clip(RoundedCornerShape(10.33.dp))
-                                        .background(if (c.muted) Ui.muted else BadgeYellow)
-                                        .padding(horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        if (c.unread > 99) "99+" else c.unread.toString(),
-                                        color = if (c.muted) Ui.onInk else Color(0xFF111111),
-                                        fontSize = fs(13f),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            "Stream Chat", fontSize = fs(18f), fontWeight = FontWeight.Bold,
+                            color = Ui.ink, modifier = Modifier.align(Alignment.Center)
+                        )
+                        Box(
+                            Modifier.align(Alignment.CenterEnd).size(40.dp).clip(CircleShape)
+                                .background(Color.White).clickable { sheet = true },
+                            contentAlignment = Alignment.Center
+                        ) { PencilIcon(Blue) }
                     }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 72.dp),
-                        thickness = 0.5.dp,
-                        color = Ui.line
-                    )
-                    }
+                    HorizontalDivider(thickness = 1.dp, color = Ui.line)
                 }
-            }
 
-        }
-
-        // main tabs bar: floating pill 56dp tall, 28dp radius, 8dp margin, max width 328dp, 6dp shadow
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = 328.dp)
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .shadow(6.dp, RoundedCornerShape(28.dp))
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Ui.bg)
-                    .glassSurface(RoundedCornerShape(28.dp), strong = true)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Home, contentDescription = "Chats", tint = Ui.ink, modifier = Modifier.size(24.dp))
-                }
                 Row(
-                    modifier = Modifier
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Ui.ink)
-                        .clickable { sheet = true }
-                        .padding(horizontal = 20.dp),
+                    Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)
+                        .fillMaxWidth().height(36.dp).clip(CircleShape).background(Ui.soft)
+                        .border(1.dp, Color(0xFF272A30), CircleShape)
+                        .clickable { onSearch() }.padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Ui.onInk, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("New Chat", color = Ui.onInk, fontSize = fs(16f), fontWeight = FontWeight.Medium)
+                    SearchIcon(Color.White)
+                    Spacer(Modifier.width(14.dp))
+                    Text("Search", color = Ui.muted, fontSize = fs(14f))
                 }
-                Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape).clickable { onProfile() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Person, contentDescription = "Profile", tint = Ui.muted, modifier = Modifier.size(24.dp))
+
+                LazyColumn(Modifier.weight(1f)) {
+                    if (loaded && shown.isEmpty()) item {
+                        Text(
+                            if (chats.isEmpty()) "No chats yet" else "No mentions",
+                            color = Ui.muted, fontSize = fs(14f), modifier = Modifier.padding(20.dp)
+                        )
+                    }
+                    items(shown, key = { it.id }) { c ->
+                        val p = c.peer
+                        val name = ContactsStore.nameFor(p?.id, p?.displayName ?: "Unknown")
+                        val last = c.last
+                        val mine = last != null && !last.deleted && last.kind != "system" && last.senderId == me.id
+                        val text = when {
+                            last == null -> "Say hello"
+                            last.deleted -> "Message deleted"
+                            last.kind == "system" -> last.preview ?: ""
+                            else -> last.preview ?: kindLabel(last.kind)
+                        }
+                        // as in the design: unread or read by them = blue double tick, otherwise grey single
+                        val blue = if (mine) c.id in readChats else c.unread > 0
+                        ChatRow(
+                            c, name, if (mine) "You: $text" else text, homeTime(last?.createdAt ?: c.updatedAt),
+                            if (last == null) null else blue, p?.id in online, onStories
+                        ) { onOpen(c) }
+                    }
+                }
+
+                Column(Modifier.background(Ui.soft).navigationBarsPadding()) {
+                    HorizontalDivider(thickness = 1.dp, color = Ui.line)
+                    Row(Modifier.fillMaxWidth().height(58.dp)) {
+                        HomeTab("Chats", chats.sumOf { it.unread }, tab == 0, Modifier.weight(1f), { tab = 0 }) { ChatIcon(it) }
+                        HomeTab("Mentions", mentions.size, tab == 1, Modifier.weight(1f), { tab = 1 }) {
+                            Text("@", color = it, fontSize = fs(23f), fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
         }
 
-        // story "+" (moved here from the header), floats above the New Chat bar
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 20.dp, bottom = 78.dp)
-                .size(48.dp)
-                .shadow(
-                    14.dp,
-                    CircleShape,
-                    ambientColor = GoldDeep.copy(alpha = 0.40f),
-                    spotColor = GoldDeep.copy(alpha = 0.55f)
-                )
-                .clip(CircleShape)
-                // body: champagne gold, brighter at the top-left, deeper at the bottom-right
-                .background(Brush.linearGradient(listOf(GoldLight, Gold, GoldDeep)))
-                // glass layer: light catching the top half, soft depth at the bottom
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.45f),
-                        0.5f to Color.Transparent,
-                        1f to GoldDeep.copy(alpha = 0.30f)
-                    )
-                )
-                // rim light
-                .border(
-                    1.dp,
-                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color.White.copy(alpha = 0.1f))),
-                    CircleShape
-                )
-                .clickable(onClick = onAddStory),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Add story", tint = Color(0xFF1A1200))
-        }
-
-        SoonToast(soon, 84.dp)
+        SoonToast(soon, 70.dp)
 
         if (contactsOpen) {
             ContactsScreen(
@@ -535,5 +319,93 @@ fun ChatListScreen(
                 onOpen(it)
             }
         )
+    }
+}
+
+
+@Composable
+private fun ChatRow(
+    c: Conv, name: String, preview: String, time: String, blueTick: Boolean?, online: Boolean,
+    onStories: (List<StoryGroup>, Int, Int) -> Unit, onClick: () -> Unit
+) {
+    val id = c.peer?.id ?: c.id
+    Column(Modifier.clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().height(67.dp).padding(horizontal = 8.dp)) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    if (Avatars.url(id) != null || StoryStore.of(id) != null) {
+                        StoryAvatar(id, name, 40.dp, onOpenStory = onStories)
+                    } else {
+                        PatternAvatar(patternsFor(id, c.type == "group", c.memberCount), 40.dp)
+                    }
+                    if (online) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(Online, CircleShape))
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(Modifier.padding(end = 34.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            name, color = Ui.ink, fontSize = fs(14.5f), fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Badge(c.peer?.id, name = name)
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val mention = Regex("^@\\w+:?").find(preview)?.value ?: ""
+                        Text(
+                            buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(mention) }
+                                append(preview.removePrefix(mention))
+                            },
+                            color = Ui.muted, fontSize = fs(12.5f), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        if (blueTick != null) {
+                            Ticks(blueTick, if (blueTick) Blue else Ui.muted)
+                            Spacer(Modifier.width(3.dp))
+                        }
+                        Text(time, color = Ui.muted, fontSize = fs(12f), maxLines = 1)
+                    }
+                }
+            }
+            if (c.unread > 0) {
+                CountPill(c.unread, if (c.muted) Ui.muted else Red, Modifier.align(Alignment.TopEnd).padding(top = 15.dp))
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = Ui.line)
+    }
+}
+
+@Composable
+private fun CountPill(count: Int, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier.height(16.dp).defaultMinSize(minWidth = 16.dp)
+            .background(color, CircleShape).padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            if (count > 99) "99+" else "$count", color = Color.White,
+            fontSize = fs(11f), lineHeight = fs(13f), fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun HomeTab(
+    title: String, count: Int, selected: Boolean, modifier: Modifier,
+    onClick: () -> Unit, icon: @Composable (Color) -> Unit
+) {
+    val color = if (selected) Color.White else Ui.muted
+    Column(
+        modifier.fillMaxHeight().clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(Modifier.size(56.dp, 28.dp), contentAlignment = Alignment.Center) {
+            icon(color)
+            if (count > 0) CountPill(count, Red, Modifier.align(Alignment.TopStart).offset(x = 33.dp))
+        }
+        Text(title, color = color, fontSize = fs(12f), fontWeight = FontWeight.Medium)
     }
 }
