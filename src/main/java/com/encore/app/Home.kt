@@ -173,7 +173,7 @@ fun ChatListScreen(
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalPalette provides HomePalette) {
-          ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = interFamily())) {
+          ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont())) {
             Column(Modifier.fillMaxSize().background(Ui.bg)) {
                 // header: my avatar (menu), title, compose button
                 Column(Modifier.background(Ui.soft).statusBarsPadding()) {
