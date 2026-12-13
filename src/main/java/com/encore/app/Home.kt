@@ -215,11 +215,11 @@ fun ChatListScreen(
                     Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)
                         .fillMaxWidth().height(36.dp).clip(CircleShape).background(Ui.soft)
                         .border(1.dp, Color(0xFF272A30), CircleShape)
-                        .clickable { onSearch() }.padding(horizontal = 10.dp),
+                        .clickable { onSearch() }.padding(start = 7.5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SearchIcon(Color.White)
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(16.5.dp))
                     Text("Search", color = Ui.muted, fontSize = fs(14f))
                 }
 
@@ -255,7 +255,7 @@ fun ChatListScreen(
                     Row(Modifier.fillMaxWidth().height(58.dp)) {
                         HomeTab("Chats", chats.sumOf { it.unread }, tab == 0, Modifier.weight(1f), { tab = 0 }) { ChatIcon(it) }
                         HomeTab("Mentions", mentions.size, tab == 1, Modifier.weight(1f), { tab = 1 }) {
-                            Text("@", color = it, fontSize = fs(23f), fontWeight = FontWeight.Medium)
+                            AtIcon(it)
                         }
                     }
                 }
@@ -363,7 +363,7 @@ private fun ChatRow(
                         Spacer(Modifier.width(8.dp))
                         if (blueTick != null) {
                             Ticks(blueTick, if (blueTick) Blue else Ui.muted)
-                            Spacer(Modifier.width(3.dp))
+                            Spacer(Modifier.width(1.5.dp))
                         }
                         Text(time, color = Ui.muted, fontSize = fs(12f), maxLines = 1)
                     }
@@ -381,7 +381,7 @@ private fun ChatRow(
 private fun CountPill(count: Int, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier.height(16.dp).defaultMinSize(minWidth = 16.dp)
-            .background(color, CircleShape).padding(horizontal = 5.dp),
+            .background(color, CircleShape).padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -404,7 +404,7 @@ private fun HomeTab(
     ) {
         Box(Modifier.size(56.dp, 28.dp), contentAlignment = Alignment.Center) {
             icon(color)
-            if (count > 0) CountPill(count, Red, Modifier.align(Alignment.TopStart).offset(x = 33.dp))
+            if (count > 0) CountPill(count, Red, Modifier.align(Alignment.TopStart).offset(x = 40.dp, y = 2.dp))
         }
         Text(title, color = color, fontSize = fs(12f), fontWeight = FontWeight.Medium)
     }
