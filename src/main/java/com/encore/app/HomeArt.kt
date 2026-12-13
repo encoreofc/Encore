@@ -99,7 +99,7 @@ private fun TracedIcon(path: String, color: Color, width: Float, height: Float, 
 internal fun PencilIcon(color: Color) =
     TracedIcon(
         "M112,273 V248 L245,113 L272,138 L142,268 M104,273 H284 M221,136 L250,163",
-        color, 39.7f, 39.7f, 390f, 18f
+        color, 37.7f, 37.7f, 390f, 22f
     )
 
 @Composable
@@ -120,17 +120,17 @@ internal fun ChatIcon(color: Color) =
 internal fun AtIcon(color: Color) =
     TracedIcon(
         "M248,318 C225,332 201,338 172,338 C95,338 35,276 35,198 C35,121 95,61 172,61 C248,61 307,117 307,192 V212 C307,240 291,258 268,258 C244,258 228,240 228,214 V141 M110,198 a58,58 0 1,0 116,0 a58,58 0 1,0 -116,0",
-        color, 26.8f, 26.8f, 390f, 23f, round = true
+        color, 26.8f, 26.8f, 390f, 25f, round = true
     )
 
 @Composable
 internal fun Ticks(double: Boolean, color: Color) {
     if (double) TracedIcon(
         "M45,142 L120,210 L250,80 M170,172 L210,210 L345,80",
-        color, 17.2f, 13.9f, 390f, 30f, round = true
+        color, 15.9f, 12.8f, 390f, 30f, round = true
     )
     else TracedIcon(
         "M55,185 L140,270 L308,103",
-        color, 13.9f, 13.9f, 390f, 34f, round = true
+        color, 12.9f, 12.9f, 390f, 34f, round = true
     )
 }
