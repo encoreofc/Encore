@@ -12,8 +12,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -145,12 +143,7 @@ fun EncoreTheme(content: @Composable () -> Unit) {
         controller.isAppearanceLightNavigationBars = !dark
     }
 
-    // text sizes in the design are fixed, so the phone's font size setting does not scale them
-    val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalPalette provides p,
-        LocalDensity provides Density(density.density, fontScale = 1f)
-    ) {
+    CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = appTypography(), content = content)
     }
 }
