@@ -59,7 +59,12 @@ internal fun Bubble(
     album: List<MsgItem> = emptyList(),
     albumProgress: Map<String, Float> = emptyMap(),
     onAlbumImage: (MsgItem) -> Unit = {},
-    onAlbumLong: (MsgItem) -> Unit = {}
+    onAlbumLong: (MsgItem) -> Unit = {},
+    // thread under the message: -1 = none, 0 = "Thread Reply", n = n replies (last replier's avatar shown)
+    threadCount: Int = -1,
+    threadAvatarId: String = "",
+    threadAvatarName: String = "",
+    onThread: () -> Unit = {}
 ) {
     val m = item.msg
     val deleted = m.deleted
@@ -90,7 +95,9 @@ internal fun Bubble(
 
     // Design (design.json, 360dp frame): corners 16, and the last bubble of a run has a square (0dp) corner on the sender's side.
     // A text bubble is at most 272dp wide (360 - 88); a photo or video bubble reaches the screen margin.
-    val tail = !deleted && !pinnedBottom
+    // a message with a thread link under it keeps all four corners round (design)
+    val hasThread = threadCount >= 0 && !deleted
+    val tail = !deleted && !pinnedBottom && !hasThread
     val near = if (tail) 0.dp else 16.dp
     val shape = if (mine) RoundedCornerShape(16.dp, 16.dp, near, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, near)
     // photo / file bubble: 256 wide, link bubble: 290 wide, text bubble: 272 wide (360 frame)
@@ -316,6 +323,7 @@ internal fun Bubble(
                     }
                 }
             }
+            if (hasThread) ThreadLink(threadCount, mine, threadAvatarId, threadAvatarName, onThread)
             if (showMeta || (isSticker && !pinnedBottom)) {
                 // under the bubble: ticks (mine) and the time, 12 regular grey
                 Row(
