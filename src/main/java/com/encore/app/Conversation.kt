@@ -38,6 +38,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -80,69 +82,78 @@ private fun ConversationHeader(
     onInfo: () -> Unit,
     onCall: () -> Unit
 ) {
-    // Chat header (design): 58dp bar. Back arrow 8 x 14 at 16dp with the red unread count of the other chats on it,
-    // name centred (bold, baseline 27.1dp from the top), "Seen ..." under it (baseline 44.5dp),
-    // 40dp avatar 9dp from the right edge with the green dot on its top right corner.
+    // Chat header, numbers taken from design.json (360 x 640 frame): 56dp bar with its 1dp line inside at the bottom.
+    // Title SF Pro 16 bold in a 19dp box at y=11, "Seen ..." 12 regular in a 14dp box at y=33, both between x=48 and x=312.
+    // Back chevron 8 x 14 at x=15 y=21, unread badge 18 x 16 at x=25 y=8 (11 bold),
+    // avatar 40dp at x=312 y=8 with a 10dp green dot on its top right corner inside a 14dp cut-out ring.
     val flow = remember { Sync.convFlow() }
     val chats by flow.collectAsState(initial = emptyList<Conv>())
     val others = chats.filter { it.id != convId }.sumOf { it.unread }
     val id = peer?.id ?: convId
     val name = peer?.displayName ?: "Unknown"
+    val lineColor = Ui.line
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(58.dp)
+            .height(56.dp)
             .background(Ui.soft)
+            .drawBehind {
+                val t = 1.dp.toPx()
+                drawLine(lineColor, Offset(0f, size.height - t / 2f), Offset(size.width, size.height - t / 2f), t)
+            }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onInfo() }
     ) {
-        Row(
-            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp),
-            verticalAlignment = Alignment.Top
+        Column(
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 11.dp, start = 48.dp, end = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                name,
-                fontSize = fs(18f),
-                fontWeight = FontWeight.Bold,
-                color = Ui.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).paddingFromBaseline(top = 27.1.dp)
-            )
-            Box(Modifier.padding(start = 4.dp, top = 10.dp)) { Badge(peer?.id, name = peer?.displayName) }
-        }
-        if (subtitle.isNotEmpty()) {
-            Text(
-                subtitle,
-                fontSize = fs(14f),
-                color = if (typing) Ui.ink else Ui.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 64.dp)
-                    .paddingFromBaseline(top = 44.5.dp)
-            )
+            Row(Modifier.height(19.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    name,
+                    fontSize = fs(16f),
+                    lineHeight = fs(19f),
+                    fontWeight = FontWeight.Bold,
+                    color = Ui.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Box(Modifier.padding(start = 4.dp)) { Badge(peer?.id, name = peer?.displayName) }
+            }
+            if (subtitle.isNotEmpty()) {
+                Box(Modifier.padding(top = 3.dp).height(14.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        subtitle,
+                        fontSize = fs(12f),
+                        lineHeight = fs(14f),
+                        color = if (typing) Ui.ink else Ui.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .size(60.dp, 58.dp)
+                .size(60.dp, 56.dp)
                 .tap(onClick = onBack)
         ) {
-            Box(Modifier.offset(x = 12.5.dp, y = 21.5.dp)) { BackChevron(Ui.ink) }
+            Box(Modifier.offset(x = 12.5.dp, y = 21.1.dp)) { BackChevron(Ui.ink) }
             if (others > 0) {
                 Box(
                     modifier = Modifier
-                        .offset(x = 26.dp, y = 8.1.dp)
-                        .height(16.3.dp)
-                        .widthIn(min = 18.4.dp)
+                        .offset(x = 25.dp, y = 8.dp)
+                        .height(16.dp)
+                        .widthIn(min = 18.dp)
                         .background(ChatRed, CircleShape)
                         .padding(horizontal = 5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         if (others > 99) "99+" else others.toString(),
-                        fontSize = fs(11.5f),
+                        fontSize = fs(11f),
+                        lineHeight = fs(13f),
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1
@@ -154,7 +165,7 @@ private fun ConversationHeader(
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 9.dp)
+                .padding(end = 8.dp)
                 .size(40.dp)
                 .tap(onLongClick = onCall, onClick = onInfo)
         ) {
@@ -163,8 +174,15 @@ private fun ConversationHeader(
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = (-0.5).dp, y = (-0.9).dp)
-                        .size(9.8.dp)
+                        .offset(x = 1.dp, y = (-2).dp)
+                        .size(14.dp)
+                        .background(Ui.soft, CircleShape)
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-1).dp, y = 0.dp)
+                        .size(10.dp)
                         .background(ChatOnline, CircleShape)
                 )
             }
@@ -192,35 +210,45 @@ private fun Composer(
         return
     }
     val has = st.text.isNotBlank()
-    // Input bar (design): 58dp tall under a 1dp line. Paper clip centred at 21dp, bolt at 54dp,
-    // field from 73.8dp, 44dp tall with a 1dp border and fully round, send button 21dp round at 354dp.
-    Column(Modifier.fillMaxWidth().background(Ui.soft)) {
-        HorizontalDivider(color = Ui.line)
+    // Input bar, numbers taken from design.json: 56dp tall with a 1dp line at its top, 8dp above and below the field.
+    // Paper clip centred at x=20, bolt centred at x=52, field x=72..320 (40dp tall, 1dp border, fully round, text 14 medium,
+    // 16dp inside), send circle 20dp centred at x=340.
+    val lineColor = Ui.line
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Ui.soft)
+            .drawBehind {
+                val t = 1.dp.toPx()
+                drawLine(lineColor, Offset(0f, t / 2f), Offset(size.width, t / 2f), t)
+            }
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 1.dp, top = 7.dp, bottom = 7.dp),
+                .padding(top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.Bottom
         ) {
             Box(
-                modifier = Modifier.size(42.dp, 44.dp).tap(onClick = onAttach),
+                modifier = Modifier.size(40.dp, 40.dp).tap(onClick = onAttach),
                 contentAlignment = Alignment.Center
             ) { ClipIcon(Ui.muted) }
             // the bolt opens the sticker panel; while it is open it turns into a keyboard button
             Box(
-                modifier = Modifier.size(24.dp, 44.dp).tap(onClick = onSticker),
+                modifier = Modifier.size(24.dp, 40.dp).tap(onClick = onSticker),
                 contentAlignment = Alignment.Center
             ) {
                 Crossfade(panelOpen, animationSpec = tween(150), label = "stk") { open ->
                     if (open) KeyboardGlyph(Ui.muted) else BoltIcon(Ui.muted)
                 }
             }
-            Spacer(Modifier.width(7.8.dp))
+            Spacer(Modifier.width(8.dp))
             BasicTextField(
                 value = st.text,
                 onValueChange = { st.onTextChange(it) },
                 textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = fs(16f),
+                    fontSize = fs(14f),
+                    lineHeight = fs(17f),
                     fontWeight = FontWeight.Medium,
                     color = Ui.ink,
                     fontFamily = appFont()
@@ -234,13 +262,13 @@ private fun Composer(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .border(1.dp, ChatBorder, RoundedCornerShape(22.dp))
-                            .padding(start = 17.4.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+                            .heightIn(min = 40.dp)
+                            .border(1.dp, ChatBorder, RoundedCornerShape(20.dp))
+                            .padding(start = 16.dp, end = 16.dp, top = 11.5.dp, bottom = 11.5.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (st.text.isEmpty()) {
-                            Text("Send a message", color = Ui.muted, fontSize = fs(16f), fontWeight = FontWeight.Medium)
+                            Text("Send a message", color = Ui.muted, fontSize = fs(14f), lineHeight = fs(17f), fontWeight = FontWeight.Medium)
                         }
                         inner()
                     }
@@ -250,7 +278,7 @@ private fun Composer(
             // holding it while empty records a voice message
             Box(
                 modifier = Modifier
-                    .size(40.dp, 44.dp)
+                    .size(40.dp, 40.dp)
                     .tap(
                         onLongClick = { if (!has) voice.onMicClick() },
                         onClick = { if (has) st.send() }
@@ -259,11 +287,12 @@ private fun Composer(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(21.1.dp)
+                        .size(20.dp)
                         .background(if (has) ChatBlue else Ui.muted, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (has) ArrowUpIcon(Color.White) else ArrowRightIcon(Color(0xFF0F1217))
+                    // the empty arrow is cut out of the grey circle in the design, so it shows the bar colour
+                    if (has) ArrowUpIcon(Color.White) else ArrowRightIcon(Ui.soft)
                 }
             }
         }
@@ -484,7 +513,6 @@ private fun ConversationScreenInner(
                     else micGate { CallManager.start(conv.id, peer?.id ?: "", peer?.displayName ?: "") }
                 }
             }
-            HorizontalDivider(color = Ui.line)
 
             LazyColumn(
                 state = listState,
