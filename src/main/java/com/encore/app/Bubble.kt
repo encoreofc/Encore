@@ -97,12 +97,12 @@ internal fun Bubble(
     val plainText = !(isVoice || isOnce || isVideo || hasMedia)
     val showReactions = reactions.isNotEmpty() && !deleted
 
-    // Design: corners 16, and the last bubble of a run has a small 2dp corner on the sender's side.
-    // Text bubble is at most 284dp wide (375 - 91), a photo or video bubble reaches the screen margin.
+    // Design (design.json, 360dp frame): corners 16, and the last bubble of a run has a square (0dp) corner on the sender's side.
+    // A text bubble is at most 272dp wide (360 - 88); a photo or video bubble reaches the screen margin.
     val tail = !deleted && !pinnedBottom
-    val near = if (tail) 2.dp else 16.dp
+    val near = if (tail) 0.dp else 16.dp
     val shape = if (mine) RoundedCornerShape(16.dp, 16.dp, near, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, near)
-    val maxW = (if (mediaBubble) cfg.screenWidthDp - 57 else cfg.screenWidthDp - 91).dp
+    val maxW = (if (mediaBubble) cfg.screenWidthDp - 57 else cfg.screenWidthDp - 88).dp
     val fill = if (deleted) Color.Transparent else if (mine) Ui.mine else Ui.theirs
     val rim = if (deleted) Ui.line else if (mine) Ui.mine else ChatBorder
     val showMeta = !pinnedBottom && !deleted
@@ -111,16 +111,16 @@ internal fun Bubble(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.5.dp, end = 8.5.dp, top = 2.dp, bottom = if (pinnedBottom) 2.dp else 6.dp),
+            .padding(start = 8.dp, end = 8.dp, top = 0.dp, bottom = if (pinnedBottom) 2.dp else 8.dp),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start
     ) {
         if (!mine) {
-            // avatar 32dp, its bottom on the baseline of the time under the bubble
-            Box(Modifier.padding(bottom = 3.5.dp).size(32.dp)) {
+            // avatar 32dp, its bottom level with the bottom of the time line under the bubble, 8dp before the bubble
+            Box(Modifier.size(32.dp)) {
                 if (showAvatar) ChatAvatar(avatarId, avatarName, 32.dp)
             }
-            Spacer(Modifier.width(8.5.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
             if (isSticker) {
@@ -165,7 +165,7 @@ internal fun Bubble(
                         Column(
                             modifier = Modifier.padding(
                                 horizontal = if (plainText && !hasReply) 16.dp else if (hasReply) 8.dp else 3.dp,
-                                vertical = if (plainText && !hasReply) 6.2.dp else if (hasReply) 8.dp else 3.dp
+                                vertical = if (plainText && !hasReply) 8.dp else if (hasReply) 8.dp else 3.dp
                             ),
                             horizontalAlignment = Alignment.Start
                         ) {
@@ -198,29 +198,29 @@ internal fun Bubble(
                                     verticalAlignment = Alignment.Bottom
                                 ) {
                                     if (reply != null && !reply.deleted) {
-                                        ChatAvatar(reply.senderId ?: "", replyName, 25.dp)
+                                        ChatAvatar(reply.senderId ?: "", replyName, 24.dp)
                                         Spacer(Modifier.width(8.dp))
                                     }
                                     Box(
                                         modifier = Modifier
                                             .weight(1f, fill = false)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(if (reply != null && !reply.deleted) RoundedCornerShape(12.dp, 12.dp, 12.dp, 0.dp) else RoundedCornerShape(12.dp))
                                             .background(ChatReplyCard)
-                                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                                            .padding(8.dp)
                                     ) {
                                         Text(
                                             if (reply == null || reply.deleted) "Message unavailable"
                                             else msgPreview(reply.kind, reply.body),
-                                            fontSize = fs(16.25f),
+                                            fontSize = fs(14f),
                                             fontWeight = FontWeight.Medium,
-                                            lineHeight = fs(19.3f),
+                                            lineHeight = fs(16.7f),
                                             maxLines = 3,
                                             overflow = TextOverflow.Ellipsis,
                                             color = Ui.ink
                                         )
                                     }
                                 }
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(10.dp))
                             }
                             if (isVoice) {
                                 Box { VoiceRow(cid, item, progress) }
@@ -231,9 +231,9 @@ internal fun Bubble(
                                 if (!m.body.isNullOrBlank()) {
                                     Text(
                                         m.body,
-                                        fontSize = fs(16.25f),
+                                        fontSize = fs(14f),
                                         fontWeight = FontWeight.Medium,
-                                        lineHeight = fs(19.3f),
+                                        lineHeight = fs(16.7f),
                                         modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)
                                     )
                                 }
@@ -242,20 +242,20 @@ internal fun Bubble(
                                 if (!m.body.isNullOrBlank()) {
                                     Text(
                                         m.body,
-                                        fontSize = fs(16.25f),
+                                        fontSize = fs(14f),
                                         fontWeight = FontWeight.Medium,
-                                        lineHeight = fs(19.3f),
+                                        lineHeight = fs(16.7f),
                                         modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)
                                     )
                                 }
                             } else {
                                 Text(
                                     if (deleted) "This message was deleted" else (m.body ?: kindLabel(m.kind)),
-                                    fontSize = fs(16.25f),
+                                    fontSize = fs(14f),
                                     fontWeight = FontWeight.Medium,
-                                    lineHeight = fs(19.3f),
+                                    lineHeight = fs(16.7f),
                                     fontStyle = if (deleted) FontStyle.Italic else FontStyle.Normal,
-                                    modifier = if (hasReply) Modifier.padding(start = 2.dp, bottom = 3.dp) else Modifier
+                                    modifier = Modifier
                                 )
                             }
                         }
@@ -287,9 +287,9 @@ internal fun Bubble(
                 }
             }
             if (showMeta || (isSticker && !pinnedBottom)) {
-                // under the bubble: ticks (mine) and the time, 12.5 regular grey
+                // under the bubble: ticks (mine) and the time, 12 regular grey
                 Row(
-                    modifier = Modifier.padding(top = 4.5.dp, start = 2.dp, end = 2.dp),
+                    modifier = Modifier.padding(top = 2.dp).height(15.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (mine && tick.isNotEmpty()) {
@@ -298,12 +298,12 @@ internal fun Bubble(
                             "✓" -> Ticks(false, Ui.muted)
                             else -> Ticks(false, Ui.muted.copy(alpha = 0.5f))
                         }
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(3.dp))
                     }
                     Text(
                         metaText,
-                        fontSize = fs(12.5f),
-                        lineHeight = fs(14.5f),
+                        fontSize = fs(12f),
+                        lineHeight = fs(14.3f),
                         color = Ui.muted
                     )
                 }
