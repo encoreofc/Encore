@@ -11,6 +11,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -483,9 +484,12 @@ private fun ConversationScreenInner(
         else -> ""
     }
 
+    // outer box: the long-press menu lies over the chat, which is blurred behind it (blur needs Android 12+)
+    Box(Modifier.fillMaxSize()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(if (selected != null) Modifier.blur(10.dp) else Modifier)
             .background(Ui.bg)
     ) {
         // the bar behind the phone's navigation buttons has the colour of the input bar
@@ -704,6 +708,7 @@ private fun ConversationScreenInner(
             },
             onDismiss = { selected = null }
         )
+    }
     }
 
     if (attach) {
