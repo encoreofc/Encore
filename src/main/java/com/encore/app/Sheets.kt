@@ -1,6 +1,12 @@
 package com.encore.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,7 +46,8 @@ internal fun MenuRow(label: String, color: Color, onClick: () -> Unit, icon: @Co
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Long-press menu (design): the screen goes dark, a round bar of reactions sits over the message,
+// and the actions are in a dark card under it, each with a grey icon.
 @Composable
 internal fun MessageSheet(
     item: MsgItem,
@@ -54,61 +61,111 @@ internal fun MessageSheet(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ui.bg) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Surface(
-                color = Ui.soft,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        CompositionLocalProvider(LocalPalette provides ChatPalette) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.78f))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                    .padding(horizontal = 9.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    item.msg.body ?: kindLabel(item.msg.kind),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Text("React", fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(EMOJIS) { e ->
+                Column(
+                    modifier = Modifier
+                        .align(if (mine) Alignment.CenterEnd else Alignment.CenterStart)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                    horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                ) {
+                    // reactions
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = 290.dp)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(19.dp))
+                            .background(ChatBorder)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EMOJIS.forEach { e ->
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (e == myEmoji) ChatBlue.copy(alpha = 0.35f) else Color.Transparent)
+                                    .clickable { onReact(e) },
+                                contentAlignment = Alignment.Center
+                            ) { Text(e, fontSize = fs(21f)) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    // the message itself
+                    val bubbleShape = if (mine) RoundedCornerShape(16.dp, 16.dp, 2.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 2.dp)
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(if (e == myEmoji) Ui.soft else Color.Transparent)
-                            .clickable { onReact(e) },
-                        contentAlignment = Alignment.Center
+                            .widthIn(max = 284.dp)
+                            .clip(bubbleShape)
+                            .background(if (mine) Ui.mine else Ui.theirs)
+                            .border(1.dp, if (mine) Ui.mine else ChatBorder, bubbleShape)
+                            .padding(horizontal = 16.dp, vertical = 6.2.dp)
                     ) {
-                        Text(e, fontSize = 28.sp)
+                        Text(
+                            item.msg.body ?: kindLabel(item.msg.kind),
+                            fontSize = fs(16.25f),
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = fs(19.3f),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            color = Color.White
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // actions
+                    val cardShape = RoundedCornerShape(16.dp)
+                    Column(
+                        modifier = Modifier
+                            .width(274.dp)
+                            .clip(cardShape)
+                            .background(Color(0xFF080B0E))
+                            .border(1.dp, ChatBorder, cardShape)
+                    ) {
+                        ChatMenuRow("Reply", Color.White, onReply) { MenuReplyIcon(Ui.muted) }
+                        HorizontalDivider(color = Ui.line)
+                        ChatMenuRow("Forward Message", Color.White, onForward) { MenuForwardIcon(Ui.muted) }
+                        if (!item.msg.body.isNullOrBlank()) {
+                            HorizontalDivider(color = Ui.line)
+                            ChatMenuRow("Copy Message", Color.White, onCopy) { MenuCopyIcon(Ui.muted) }
+                        }
+                        if (mine && item.msg.kind == "text") {
+                            HorizontalDivider(color = Ui.line)
+                            ChatMenuRow("Edit Message", Color.White, onEdit) { MenuEditIcon(Ui.muted) }
+                        }
+                        if (mine) {
+                            HorizontalDivider(color = Ui.line)
+                            ChatMenuRow("Delete Message", ChatRed, onDelete) { MenuDeleteIcon(ChatRed) }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            HorizontalDivider(color = Ui.line)
-            if (!item.msg.body.isNullOrBlank()) {
-                MenuRow("Copy", Ui.ink, onCopy) { CopyIcon(Ui.ink) }
-                HorizontalDivider(color = Ui.line)
-            }
-            MenuRow("Reply", Ui.ink, onReply) { TurnIcon(Ui.ink, forward = false) }
-            HorizontalDivider(color = Ui.line)
-            MenuRow("Forward", Ui.ink, onForward) { TurnIcon(Ui.ink, forward = true) }
-            if (mine && item.msg.kind == "text") {
-                HorizontalDivider(color = Ui.line)
-                MenuRow("Edit", Ui.ink, onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = null, tint = Ui.ink)
-                }
-            }
-            if (mine) {
-                HorizontalDivider(color = Ui.line)
-                val red = MaterialTheme.colorScheme.error
-                MenuRow("Delete", red, onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = null, tint = red)
-                }
-            }
-            Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+// one row of the card: icon 24dp at 20dp from the left, label from 58dp, 41dp tall
+@Composable
+private fun ChatMenuRow(label: String, color: Color, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(41.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 20.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.width(14.dp))
+        Text(label, color = color, fontSize = fs(16f), fontWeight = FontWeight.Medium)
     }
 }
 

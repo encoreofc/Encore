@@ -83,7 +83,7 @@ internal fun PatternAvatar(patterns: List<Pattern>, size: Dp) {
 
 // icons traced from the design; the view box is the enlarged crop of the screenshot
 @Composable
-private fun TracedIcon(path: String, color: Color, width: Float, height: Float, view: Float, stroke: Float, round: Boolean = false) {
+internal fun TracedIcon(path: String, color: Color, width: Float, height: Float, view: Float, stroke: Float, round: Boolean = false) {
     Canvas(Modifier.size(width.dp, height.dp)) {
         scale(this.size.width / view, Offset.Zero) {
             drawPath(PathParser().parsePathString(path).toPath(), color, style = Stroke(
