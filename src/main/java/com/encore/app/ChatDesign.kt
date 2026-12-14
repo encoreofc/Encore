@@ -98,22 +98,26 @@ internal fun ChatAvatar(id: String, name: String, size: Dp, group: Boolean = fal
     else PatternAvatar(patternsFor(id, group, members), size)
 }
 
-// day chip: almost black pill, 12 medium, dark grey text
+// day chip (design: Components > Misc > Date): 16 high, round 8, 12 / 1 padding, 12 regular text.
+// light: black 60% pill, white text. dark: black 80% pill, 101418 text.
+// 8dp under it before the first message of the day (the 8dp above comes from the message above).
 @Composable
 internal fun DateChip(text: String) {
+    val dark = LocalPalette.current.dark
     Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text,
             fontSize = fs(12f),
-            fontWeight = FontWeight.Medium,
-            color = Color(0xFF2A2B30),
+            fontWeight = FontWeight.Normal,
+            lineHeight = fs(14.3f),
+            color = if (dark) Color(0xFF101418) else Color.White,
             modifier = Modifier
-                .clip(RoundedCornerShape(11.dp))
-                .background(Color(0xFF010204))
-                .padding(horizontal = 14.dp, vertical = 2.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.Black.copy(alpha = if (dark) 0.8f else 0.6f))
+                .padding(horizontal = 12.dp, vertical = 1.dp)
         )
     }
 }

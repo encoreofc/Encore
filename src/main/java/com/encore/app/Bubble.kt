@@ -31,38 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-// Reactions sit on the top corner of the bubble, like the design: a 28dp round chip
-// (centre 8.6dp outside the edge, 4.6dp above the top) and two small dots running back to the bubble.
-@Composable
-private fun ReactionBadges(
-    reactions: List<Pair<String, String>>,
-    myId: String,
-    onReact: (String) -> Unit
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        reactions.groupBy { it.second }.forEach { (emoji, list) ->
-            val chosen = list.any { it.first == myId }
-            Row(
-                modifier = Modifier
-                    .height(28.dp)
-                    .widthIn(min = 28.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (chosen) ChatBlue.copy(alpha = 0.35f) else ChatBorder)
-                    .clickable { onReact(emoji) }
-                    .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(emoji, fontSize = fs(15f))
-                if (list.size > 1) {
-                    Spacer(Modifier.width(3.dp))
-                    Text("${list.size}", fontSize = fs(11.5f), fontWeight = FontWeight.Bold, color = Ui.muted)
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun Bubble(
@@ -179,7 +147,7 @@ internal fun Bubble(
                     StickerView(m.body ?: "", item.media?.type ?: "image", Modifier.fillMaxSize())
                 }
             } else {
-                Box(modifier = Modifier.padding(top = if (showReactions) 19.dp else 0.dp)) {
+                Box(modifier = Modifier.padding(top = if (showReactions) 12.dp else 0.dp)) {
                     Surface(
                         color = fill,
                         contentColor = if (deleted) Ui.muted else Ui.ink,
@@ -336,27 +304,14 @@ internal fun Bubble(
                         }
                     }
                     if (showReactions) {
-                        // two small dots from the bubble corner to the chip, then the chip itself
+                        // the design's reaction chip on the top corner of the bubble, 12dp above its top edge
+                        val chips = reactions.groupBy { it.second }.map { (e, list) -> e to list.any { it.first == myId } }
                         Box(
                             Modifier
                                 .align(if (mine) Alignment.TopStart else Alignment.TopEnd)
-                                .offset(x = if (mine) (-3.2).dp else 3.2.dp, y = 5.8.dp)
-                                .size(6.4.dp)
-                                .background(ChatBorder, CircleShape)
-                        )
-                        Box(
-                            Modifier
-                                .align(if (mine) Alignment.TopStart else Alignment.TopEnd)
-                                .offset(x = if (mine) 2.9.dp else (-2.9).dp, y = 11.dp)
-                                .size(4.6.dp)
-                                .background(ChatBorder, CircleShape)
-                        )
-                        Box(
-                            Modifier
-                                .align(if (mine) Alignment.TopStart else Alignment.TopEnd)
-                                .offset(x = if (mine) (-22.6).dp else 22.6.dp, y = (-18.6).dp)
+                                .offset(x = chipShift(chips.size, mine), y = (-12).dp)
                         ) {
-                            ReactionBadges(reactions, myId, onReact)
+                            ReactionChip(chips, mine, onReact)
                         }
                     }
                 }
