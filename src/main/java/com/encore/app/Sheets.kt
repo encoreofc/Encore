@@ -62,7 +62,7 @@ internal fun MessageSheet(
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        CompositionLocalProvider(LocalPalette provides ChatPalette) {
+        CompositionLocalProvider(LocalPalette provides chatPalette(LocalPalette.current.dark)) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -117,7 +117,7 @@ internal fun MessageSheet(
                             lineHeight = fs(19.3f),
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
-                            color = Color.White
+                            color = Ui.ink
                         )
                     }
                     Spacer(Modifier.height(12.dp))
@@ -127,19 +127,19 @@ internal fun MessageSheet(
                         modifier = Modifier
                             .width(274.dp)
                             .clip(cardShape)
-                            .background(Color(0xFF080B0E))
+                            .background(Ui.bg)
                             .border(1.dp, ChatBorder, cardShape)
                     ) {
-                        ChatMenuRow("Reply", Color.White, onReply) { MenuReplyIcon(Ui.muted) }
+                        ChatMenuRow("Reply", Ui.ink, onReply) { MenuReplyIcon(Ui.muted) }
                         HorizontalDivider(color = Ui.line)
-                        ChatMenuRow("Forward Message", Color.White, onForward) { MenuForwardIcon(Ui.muted) }
+                        ChatMenuRow("Forward Message", Ui.ink, onForward) { MenuForwardIcon(Ui.muted) }
                         if (!item.msg.body.isNullOrBlank()) {
                             HorizontalDivider(color = Ui.line)
-                            ChatMenuRow("Copy Message", Color.White, onCopy) { MenuCopyIcon(Ui.muted) }
+                            ChatMenuRow("Copy Message", Ui.ink, onCopy) { MenuCopyIcon(Ui.muted) }
                         }
                         if (mine && item.msg.kind == "text") {
                             HorizontalDivider(color = Ui.line)
-                            ChatMenuRow("Edit Message", Color.White, onEdit) { MenuEditIcon(Ui.muted) }
+                            ChatMenuRow("Edit Message", Ui.ink, onEdit) { MenuEditIcon(Ui.muted) }
                         }
                         if (mine) {
                             HorizontalDivider(color = Ui.line)

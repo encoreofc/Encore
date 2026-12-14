@@ -216,7 +216,7 @@ internal fun Bubble(
                                             lineHeight = fs(19.3f),
                                             maxLines = 3,
                                             overflow = TextOverflow.Ellipsis,
-                                            color = Color.White
+                                            color = Ui.ink
                                         )
                                     }
                                 }

@@ -25,7 +25,9 @@ class Palette(
     val soft: Color,
     val mine: Color,
     val onMine: Color,
-    val theirs: Color
+    val theirs: Color,
+    val border: Color = line,
+    val replyCard: Color = soft
 )
 
 private val LightPalette = Palette(

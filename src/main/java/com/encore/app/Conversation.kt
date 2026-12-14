@@ -270,7 +270,7 @@ private fun Composer(
     }
 }
 
-// the screen always uses the dark design colours and the design font, whatever the phone theme is
+// the screen uses the design colours (light or dark, like the phone theme) and the design font
 @Composable
 fun ConversationScreen(
     me: User,
@@ -284,8 +284,8 @@ fun ConversationScreen(
     val themeDark = LocalPalette.current.dark
     val bars = WindowCompat.getInsetsController((view.context as Activity).window, view)
     SideEffect {
-        bars.isAppearanceLightStatusBars = false
-        bars.isAppearanceLightNavigationBars = false
+        bars.isAppearanceLightStatusBars = !themeDark
+        bars.isAppearanceLightNavigationBars = !themeDark
     }
     DisposableEffect(themeDark) {
         onDispose {
@@ -293,9 +293,10 @@ fun ConversationScreen(
             bars.isAppearanceLightNavigationBars = !themeDark
         }
     }
-    CompositionLocalProvider(LocalPalette provides ChatPalette) {
-        MaterialTheme(colorScheme = chatColorScheme()) {
-            CompositionLocalProvider(LocalContentColor provides Color.White) {
+    val chatPal = chatPalette(themeDark)
+    CompositionLocalProvider(LocalPalette provides chatPal) {
+        MaterialTheme(colorScheme = chatColorScheme(themeDark)) {
+            CompositionLocalProvider(LocalContentColor provides chatPal.ink) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont())) {
                     ConversationScreenInner(me, conv, startJump, onBack, onLogout, onInfo)
                 }

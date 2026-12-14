@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,27 +28,49 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// colors of the chat screen, taken from the design (the chat is always dark, like the home screen)
-internal val ChatPalette = Palette(
+// colors of the chat screen, sampled from the design (light and dark)
+// dark : bg 070A0D, bars/their bubble 101418, my bubble + borders 1C1E22, reply card 00193D
+// light: bg FCFCFC, bars/their bubble FFFFFF, my bubble + borders ECEBEB, reply card E9F2FF
+internal val ChatPaletteDark = Palette(
     dark = true,
-    bg = Color(0xFF060A0D), ink = Color.White, onInk = Color(0xFF101318),
-    muted = Color(0xFF7A7B7F), line = Color(0xFF191D20), soft = Color(0xFF101318),
-    mine = Color(0xFF1D1E22), onMine = Color.White, theirs = Color(0xFF101318)
+    bg = Color(0xFF070A0D), ink = Color.White, onInk = Color(0xFF101418),
+    muted = Color(0xFF7A7A7A), line = Color(0xFF1C1E22), soft = Color(0xFF101418),
+    mine = Color(0xFF1C1E22), onMine = Color.White, theirs = Color(0xFF101418),
+    border = Color(0xFF1C1E22), replyCard = Color(0xFF00193D)
 )
-internal val ChatBorder = Color(0xFF1D1E22)
+internal val ChatPaletteLight = Palette(
+    dark = false,
+    bg = Color(0xFFFCFCFC), ink = Color.Black, onInk = Color.White,
+    muted = Color(0xFF7A7A7A), line = Color(0xFFECEBEB), soft = Color(0xFFFFFFFF),
+    mine = Color(0xFFECEBEB), onMine = Color.Black, theirs = Color(0xFFFFFFFF),
+    border = Color(0xFFECEBEB), replyCard = Color(0xFFE9F2FF)
+)
+internal fun chatPalette(dark: Boolean) = if (dark) ChatPaletteDark else ChatPaletteLight
+
+internal val ChatBorder: Color
+    @Composable @ReadOnlyComposable get() = LocalPalette.current.border
+internal val ChatReplyCard: Color
+    @Composable @ReadOnlyComposable get() = LocalPalette.current.replyCard
 internal val ChatRed = Color(0xFFFF3742)
 internal val ChatBlue = Color(0xFF005FFF)
 internal val ChatOnline = Color(0xFF20E070)
-internal val ChatReplyCard = Color(0xFF01193D)
 
-internal fun chatColorScheme() = darkColorScheme(
-    primary = Color.White, onPrimary = Color(0xFF101318),
-    background = Color(0xFF060A0D), onBackground = Color.White,
-    surface = Color(0xFF060A0D), onSurface = Color.White,
-    surfaceVariant = Color(0xFF101318), onSurfaceVariant = Color(0xFF7A7B7F),
-    surfaceContainer = Color(0xFF101318), surfaceContainerHigh = Color(0xFF101318),
-    surfaceContainerLow = Color(0xFF060A0D),
-    outline = Color(0xFF2A2C31), error = Color(0xFFFF3742)
+internal fun chatColorScheme(dark: Boolean) = if (dark) darkColorScheme(
+    primary = Color.White, onPrimary = Color(0xFF101418),
+    background = Color(0xFF070A0D), onBackground = Color.White,
+    surface = Color(0xFF070A0D), onSurface = Color.White,
+    surfaceVariant = Color(0xFF101418), onSurfaceVariant = Color(0xFF7A7A7A),
+    surfaceContainer = Color(0xFF101418), surfaceContainerHigh = Color(0xFF101418),
+    surfaceContainerLow = Color(0xFF070A0D),
+    outline = Color(0xFF1C1E22), error = Color(0xFFFF3742)
+) else lightColorScheme(
+    primary = Color.Black, onPrimary = Color.White,
+    background = Color(0xFFFCFCFC), onBackground = Color.Black,
+    surface = Color(0xFFFCFCFC), onSurface = Color.Black,
+    surfaceVariant = Color(0xFFFFFFFF), onSurfaceVariant = Color(0xFF7A7A7A),
+    surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFCFCFC),
+    outline = Color(0xFFECEBEB), error = Color(0xFFFF3742)
 )
 
 // the time under a message, like the design: 3:00PM
