@@ -529,11 +529,17 @@ private fun ConversationScreenInner(
                         val m = row.msg
                         if (m.kind == "system") {
                             DateChip(m.body ?: "")
+                        } else if (inAlbum(row, rev.getOrNull(index - 1))) {
+                            // an older photo of an album: the album is drawn once, at its newest photo
+                            Spacer(Modifier.height(0.dp))
                         } else {
                             val mine = m.senderId == me.id
+                            // photos sent together (same sender, within a minute) are one grid, oldest first
+                            val album = albumMembers(rev, index)
+                            val span = if (album.size >= 2) album.size else 1
                             // groups a run: same sender, within 5 minutes. rev is newest-first.
                             val pinnedBottom = sameRun(row, rev.getOrNull(index - 1))
-                            val pinnedTop = sameRun(row, rev.getOrNull(index + 1))
+                            val pinnedTop = sameRun(if (album.size >= 2) album.first() else row, rev.getOrNull(index + span))
                             val local = m.id.startsWith("local-")
                             val seen = mine && !isGroup && !local && st.peerRead.isNotEmpty() && m.id <= st.peerRead
                             val tick = if (!mine) "" else if (local) "…" else if (seen) "✓✓" else "✓"
@@ -567,7 +573,11 @@ private fun ConversationScreenInner(
                                 pinnedBottom = pinnedBottom,
                                 showAvatar = !mine && !pinnedBottom,
                                 avatarId = m.senderId,
-                                avatarName = if (isGroup) (members[m.senderId]?.displayName ?: "?") else (peer?.displayName ?: "?")
+                                avatarName = if (isGroup) (members[m.senderId]?.displayName ?: "?") else (peer?.displayName ?: "?"),
+                                album = album,
+                                albumProgress = st.progress,
+                                onAlbumImage = { viewer = it },
+                                onAlbumLong = { selected = it }
                             )
                         }
                     }
@@ -786,6 +796,38 @@ private fun msgMillis(item: MsgItem): Long? {
         is String -> v.toLongOrNull()?.let { norm(it) } ?: parseIso(v)
         else -> null
     }
+}
+
+// a plain photo (no caption, reply, forward or view-once) can be part of an album
+private fun albumPart(x: Any?): Boolean {
+    if (x !is MsgItem) return false
+    return !x.msg.deleted && x.msg.kind == "image" && x.media != null && x.ttl == 0 &&
+        x.msg.body.isNullOrBlank() && x.replyTo == null && x.fwdFrom == null
+}
+
+// true when the older photo `a` and the newer photo `b` belong to the same album
+private fun inAlbum(a: Any?, b: Any?): Boolean {
+    if (!albumPart(a) || !albumPart(b)) return false
+    val x = a as MsgItem
+    val y = b as MsgItem
+    if (x.msg.senderId != y.msg.senderId) return false
+    val tx = msgMillis(x) ?: return false
+    val ty = msgMillis(y) ?: return false
+    return kotlin.math.abs(tx - ty) <= 60_000L
+}
+
+// the photos of the album whose newest photo is rev[index], oldest first; empty when it is a single photo
+private fun albumMembers(rev: List<Any>, index: Int): List<MsgItem> {
+    val head = rev[index] as? MsgItem ?: return emptyList()
+    if (!albumPart(head)) return emptyList()
+    val out = ArrayList<MsgItem>()
+    out.add(head)
+    var j = index + 1
+    while (j < rev.size && inAlbum(rev[j], out.last())) {
+        out.add(rev[j] as MsgItem)
+        j++
+    }
+    return if (out.size >= 2) out.reversed() else emptyList()
 }
 
 private fun sameRun(a: Any?, b: Any?): Boolean {

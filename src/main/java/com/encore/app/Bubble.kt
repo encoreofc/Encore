@@ -12,6 +12,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,7 +87,11 @@ internal fun Bubble(
     pinnedBottom: Boolean = false,
     showAvatar: Boolean = false,
     avatarId: String = "",
-    avatarName: String = ""
+    avatarName: String = "",
+    album: List<MsgItem> = emptyList(),
+    albumProgress: Map<String, Float> = emptyMap(),
+    onAlbumImage: (MsgItem) -> Unit = {},
+    onAlbumLong: (MsgItem) -> Unit = {}
 ) {
     val m = item.msg
     val deleted = m.deleted
@@ -90,21 +101,46 @@ internal fun Bubble(
     val hasMedia = !deleted && item.media != null && (m.kind == "image" || m.kind == "file")
     val haptic = LocalHapticFeedback.current
     val cfg = LocalConfiguration.current
-    val mediaBubble = isVideo || (hasMedia && m.kind == "image")
+    val isAlbum = !deleted && album.size >= 2
+    val mediaBubble = isAlbum || isVideo || (hasMedia && m.kind == "image")
+    val fileBubble = !isAlbum && hasMedia && m.kind == "file"
     val stickerSide = (minOf(cfg.screenWidthDp, cfg.screenHeightDp) * 0.5f).dp
     val isSticker = !deleted && m.kind == "sticker" && !m.body.isNullOrBlank()
     val hasReply = !deleted && item.replyTo != null
-    val plainText = !(isVoice || isOnce || isVideo || hasMedia)
+    val plainText = !(isAlbum || isVoice || isOnce || isVideo || hasMedia)
     val showReactions = reactions.isNotEmpty() && !deleted
+
+    // a message with a web address gets the blue link card once the page's preview is loaded
+    val linkUrl = remember(m.body, deleted, plainText) {
+        if (deleted || !plainText || m.kind != "text") null else firstUrl(m.body)
+    }
+    val preview by produceState<LinkPreview?>(linkUrl?.let { LinkPreviews.peek(it) }, linkUrl) {
+        value = if (linkUrl == null) null else LinkPreviews.get(linkUrl)
+    }
+    val linked = linkUrl != null && preview != null && !hasReply
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
     // Design (design.json, 360dp frame): corners 16, and the last bubble of a run has a square (0dp) corner on the sender's side.
     // A text bubble is at most 272dp wide (360 - 88); a photo or video bubble reaches the screen margin.
     val tail = !deleted && !pinnedBottom
     val near = if (tail) 0.dp else 16.dp
     val shape = if (mine) RoundedCornerShape(16.dp, 16.dp, near, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, near)
-    val maxW = (if (mediaBubble) cfg.screenWidthDp - 57 else cfg.screenWidthDp - 88).dp
-    val fill = if (deleted) Color.Transparent else if (mine) Ui.mine else Ui.theirs
-    val rim = if (deleted) Ui.line else if (mine) Ui.mine else ChatBorder
+    // photo / file bubble: 256 wide, link bubble: 290 wide, text bubble: 272 wide (360 frame)
+    val maxW = (if (linked) minOf(290, cfg.screenWidthDp - 70) else if (mediaBubble || fileBubble) minOf(256, cfg.screenWidthDp - 104) else cfg.screenWidthDp - 88).dp
+    val plainPhoto = mediaBubble && !hasReply
+    val fill = if (deleted) Color.Transparent else if (linked) ChatReplyCard else if (plainPhoto) Ui.mine else if (mine) Ui.mine else Ui.theirs
+    val rim = if (deleted) Ui.line else if (linked) ChatReplyCard else if (mine || plainPhoto) Ui.mine else ChatBorder
+    val caption = !m.body.isNullOrBlank()
+    // the photo inside the 2dp frame: radius 14, and 0 on the sender's side of the last bubble (no tail when a caption follows)
+    val squareTail = tail && !caption
+    val innerShape = if (mine) RoundedCornerShape(14.dp, 14.dp, if (squareTail) 0.dp else 14.dp, 14.dp)
+    else RoundedCornerShape(14.dp, 14.dp, 14.dp, if (squareTail) 0.dp else 14.dp)
+    val longPress: () -> Unit = {
+        if (!deleted && !m.id.startsWith("local-")) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onLongPress()
+        }
+    }
     val showMeta = !pinnedBottom && !deleted
     val metaText = (if (item.editedAt != null && !deleted) "edited  " else "") + chatClock(m.createdAt)
 
@@ -150,22 +186,14 @@ internal fun Bubble(
                         shape = shape,
                         border = BorderStroke(1.dp, rim),
                         modifier = Modifier
-                            .widthIn(max = maxW)
+                            .then(if (linked) Modifier.width(maxW) else Modifier.widthIn(max = maxW))
                             .clip(shape)
-                            .combinedClickable(
-                                onClick = {},
-                                onLongClick = {
-                                    if (!deleted && !m.id.startsWith("local-")) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onLongPress()
-                                    }
-                                }
-                            )
+                            .combinedClickable(onClick = {}, onLongClick = longPress)
                     ) {
                         Column(
                             modifier = Modifier.padding(
-                                horizontal = if (plainText && !hasReply) 16.dp else if (hasReply) 8.dp else 3.dp,
-                                vertical = if (plainText && !hasReply) 8.dp else if (hasReply) 8.dp else 3.dp
+                                horizontal = if (linked) 0.dp else if (hasReply) 8.dp else if (plainText) 16.dp else if (fileBubble) 4.dp else 2.dp,
+                                vertical = if (linked) 0.dp else if (hasReply) 8.dp else if (plainText) 8.dp else if (fileBubble) 4.dp else 2.dp
                             ),
                             horizontalAlignment = Alignment.Start
                         ) {
@@ -201,13 +229,31 @@ internal fun Bubble(
                                         ChatAvatar(reply.senderId ?: "", replyName, 24.dp)
                                         Spacer(Modifier.width(8.dp))
                                     }
-                                    Box(
+                                    Row(
                                         modifier = Modifier
                                             .weight(1f, fill = false)
                                             .clip(if (reply != null && !reply.deleted) RoundedCornerShape(12.dp, 12.dp, 12.dp, 0.dp) else RoundedCornerShape(12.dp))
                                             .background(ChatReplyCard)
-                                            .padding(8.dp)
+                                            .padding(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
+                                        if (reply != null && !reply.deleted && reply.kind == "image") {
+                                            // small picture of the photo that is answered, 32 x 32
+                                            val rctx = LocalContext.current
+                                            val rreq = remember(reply.id) {
+                                                ImageRequest.Builder(rctx)
+                                                    .data(Uploads.url(cid, reply.id))
+                                                    .addHeader("Authorization", "Bearer ${Session.token}")
+                                                    .crossfade(true)
+                                                    .build()
+                                            }
+                                            AsyncImage(
+                                                model = rreq,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
+                                            )
+                                        }
                                         Text(
                                             if (reply == null || reply.deleted) "Message unavailable"
                                             else msgPreview(reply.kind, reply.body),
@@ -216,41 +262,70 @@ internal fun Bubble(
                                             lineHeight = fs(16.7f),
                                             maxLines = 3,
                                             overflow = TextOverflow.Ellipsis,
-                                            color = Ui.ink
+                                            color = Ui.ink,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
                                     }
                                 }
                                 Spacer(Modifier.height(10.dp))
                             }
-                            if (isVoice) {
+                            if (isAlbum) {
+                                AlbumGrid(
+                                    cid, album, albumProgress, innerShape,
+                                    onTap = onAlbumImage, onLong = onAlbumLong
+                                )
+                            } else if (isVoice) {
                                 Box { VoiceRow(cid, item, progress) }
                             } else if (isOnce) {
                                 Box { OnceBlock(item, mine, progress, onOnce) }
                             } else if (isVideo) {
-                                Box { VideoBlock(item, progress, onVideo) }
-                                if (!m.body.isNullOrBlank()) {
+                                Box(Modifier.clip(innerShape)) { VideoBlock(item, progress, onVideo) }
+                                if (caption) {
                                     Text(
-                                        m.body,
+                                        m.body ?: "",
                                         fontSize = fs(14f),
                                         fontWeight = FontWeight.Medium,
                                         lineHeight = fs(16.7f),
-                                        modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)
+                                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
+                                    )
+                                }
+                            } else if (hasMedia && m.kind == "image") {
+                                SinglePhoto(
+                                    cid, item, progress, innerShape,
+                                    onTap = onImage, onLong = longPress
+                                )
+                                if (caption) {
+                                    Text(
+                                        m.body ?: "",
+                                        fontSize = fs(14f),
+                                        fontWeight = FontWeight.Medium,
+                                        lineHeight = fs(16.7f),
+                                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
                                     )
                                 }
                             } else if (hasMedia) {
-                                Box { MediaBlock(cid, item, progress, onImage, onFile) }
-                                if (!m.body.isNullOrBlank()) {
+                                item.media?.let { FileCard(it, progress, onFile, longPress) }
+                                if (caption) {
                                     Text(
-                                        m.body,
+                                        m.body ?: "",
                                         fontSize = fs(14f),
                                         fontWeight = FontWeight.Medium,
                                         lineHeight = fs(16.7f),
-                                        modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp)
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
                                     )
                                 }
+                            } else if (linked && preview != null) {
+                                LinkBubble(
+                                    m.body ?: "",
+                                    preview!!,
+                                    onOpen = { linkUrl?.let { uriHandler.openUri(it) } },
+                                    onLong = longPress
+                                )
                             } else {
                                 Text(
-                                    if (deleted) "This message was deleted" else (m.body ?: kindLabel(m.kind)),
+                                    if (deleted) androidx.compose.ui.text.AnnotatedString("This message was deleted")
+                                    else if (linkUrl != null) linkedText(m.body ?: "")
+                                    else androidx.compose.ui.text.AnnotatedString(m.body ?: kindLabel(m.kind)),
                                     fontSize = fs(14f),
                                     fontWeight = FontWeight.Medium,
                                     lineHeight = fs(16.7f),

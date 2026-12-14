@@ -242,7 +242,7 @@ fun GalleryScreen(conv: Conv, onBack: () -> Unit) {
             ) {
                 items(l, key = { it.msg.id }) { x ->
                     if (kind == "video") {
-                        VideoBlock(x, null) { player = x }
+                        Box(Modifier.clip(RoundedCornerShape(12.dp))) { VideoBlock(x, null) { player = x } }
                     } else {
                         MediaBlock(conv.id, x, null, {}) {
                             x.media?.let { Uploads.download(ctx, conv.id, x.msg.id, it.name) }
