@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 
-private fun searchPeople(q: String): List<Peer> {
+internal fun searchPeople(q: String): List<Peer> {
     val arr = Api.call("GET", "/v1/users/search?q=" + Uri.encode(q)).getJSONArray("users")
     return List(arr.length()) {
         val o = arr.getJSONObject(it)

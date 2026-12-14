@@ -474,11 +474,26 @@ private fun ConversationScreenInner(
         }
     }
 
+    // group header: how many members are online now (me included), asked every 30 seconds
+    var onlineCount by remember { mutableStateOf<Int?>(null) }
+    val memberIds = if (isGroup) members.keys.filter { it != me.id }.take(30) else emptyList()
+    LaunchedEffect(memberIds) {
+        while (isGroup && members.isNotEmpty()) {
+            runIo({ memberIds.count { runCatching { Api.presence(it).first }.getOrDefault(false) } + 1 }) { r ->
+                r.onSuccess { onlineCount = it }
+            }
+            kotlinx.coroutines.delay(30000L)
+        }
+    }
+
     val typing = st.typingAt > 0L
     val lastSeen = st.lastSeen
     val subtitle = when {
         typing -> "typing…"
-        isGroup -> (if (members.isNotEmpty()) members.size else conv.memberCount).toString() + " members"
+        isGroup -> {
+            val n = if (members.isNotEmpty()) members.size else conv.memberCount
+            "$n Members" + (onlineCount?.let { ", $it Online" } ?: "")
+        }
         st.online == true -> "Online"
         lastSeen != null -> seenText(lastSeen)
         else -> ""
@@ -526,6 +541,12 @@ private fun ConversationScreenInner(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
+                // an empty chat (design "New Group Chat - use it")
+                if (rev.isEmpty()) item {
+                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Awfully quiet in here...", color = Ui.muted, fontSize = fs(12f))
+                    }
+                }
                 itemsIndexed(rev, key = { _, it -> if (it is MsgItem) it.msg.id else it }) { index, row ->
                     if (row is String) {
                         DateChip(row)
