@@ -85,9 +85,9 @@ fun ChatApp(me: User, onLogout: () -> Unit) {
         Route.Search -> SearchScreen(
             me,
             onBack = { back() },
-            onOpen = { c ->
+            onOpen = { c, jump ->
                 back()
-                stack.add(Route.Chat(c))
+                stack.add(if (jump == null) Route.Chat(c) else Route.Chat(c, jump))
             }
         )
         Route.Settings -> SettingsScreen(

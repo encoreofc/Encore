@@ -191,6 +191,14 @@ abstract class AppDao {
     )
     abstract suspend fun nextDownloads(maxBytes: Long, allowVideo: Int, n: Int): List<MessageEntity>
 
+    // search screen: text and file names of the messages saved on this phone, newest first
+    @Query(
+        "SELECT * FROM messages WHERE deleted = 0 AND ttl = 0 AND id NOT LIKE 'local-%' " +
+            "AND (instr(lower(IFNULL(body, '')), :q) > 0 OR instr(lower(IFNULL(mediaName, '')), :q) > 0) " +
+            "ORDER BY createdAt DESC LIMIT 50"
+    )
+    abstract suspend fun searchText(q: String): List<MessageEntity>
+
     // conversations
     @Query("SELECT * FROM convs ORDER BY updatedAt DESC")
     abstract fun observeConvs(): Flow<List<ConvEntity>>

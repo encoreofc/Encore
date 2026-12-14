@@ -209,7 +209,7 @@ internal fun MessageSheet(
 }
 
 @Composable
-private fun MenuPathIcon(parts: List<MenuPart>, color: Color) {
+internal fun MenuPathIcon(parts: List<MenuPart>, color: Color) {
     val paths = remember(parts) {
         parts.map { p ->
             p to PathParser().parsePathString(p.path).toPath().apply {

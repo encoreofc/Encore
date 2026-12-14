@@ -26,7 +26,7 @@ import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 
 // the home screen is always dark, exactly like the design
-private val HomePalette = Palette(
+internal val HomePalette = Palette(
     dark = true,
     bg = Color(0xFF060A0D), ink = Color.White, onInk = Color(0xFF111111),
     muted = Color(0xFF7A7A7B), line = Color(0xFF191D20), soft = Color(0xFF101318),
@@ -35,17 +35,18 @@ private val HomePalette = Palette(
 private val Red = Color(0xFFFF3742)
 private val Blue = Color(0xFF005FFF)
 private val Online = Color(0xFF20E070)
-private val SearchBorder = Color(0xFF1D1E22)
+internal val SearchBorder = Color(0xFF1D1E22)
 
 // text size is fixed in dp, so the phone font size setting does not change it
 @Composable
 internal fun fs(v: Float) = with(LocalDensity.current) { v.dp.toSp() }
 
-private fun homeTime(ms: Long): String {
+internal fun homeTime(ms: Long): String {
     val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
     val now = System.currentTimeMillis()
     val pattern = when {
         day.format(java.util.Date(ms)) == day.format(java.util.Date(now)) -> "h:mm a"
+        day.format(java.util.Date(ms)) == day.format(java.util.Date(now - 24L * 60 * 60 * 1000)) -> "'Yesterday'"
         now - ms < 6L * 24 * 60 * 60 * 1000 -> "EEEE"
         else -> "MM/dd/yy"
     }
@@ -210,7 +211,7 @@ fun ChatListScreen(
                             Modifier.align(Alignment.CenterEnd).size(37.7.dp).clip(CircleShape)
                                 .background(Color.White).clickable { sheet = true },
                             contentAlignment = Alignment.Center
-                        ) { PencilIcon(Blue) }
+                        ) { MenuPathIcon(MenuEditPath, Blue) }
                     }
                     HorizontalDivider(thickness = 1.dp, color = Ui.line)
                 }
@@ -222,7 +223,7 @@ fun ChatListScreen(
                         .border(1.dp, SearchBorder, CircleShape)
                         .clickable { onSearch() }.padding(start = 8.dp)
                 ) {
-                    Box(Modifier.align(Alignment.CenterVertically)) { SearchIcon(Color.White) }
+                    Box(Modifier.align(Alignment.CenterVertically)) { MenuPathIcon(MenuSearchPath, Color.White) }
                     Spacer(Modifier.width(15.5.dp))
                     Text(
                         "Search", color = Ui.muted, fontSize = fs(13.8f),
