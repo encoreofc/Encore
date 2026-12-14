@@ -325,7 +325,7 @@ fun ConversationScreen(
     }
     val chatPal = chatPalette(themeDark)
     CompositionLocalProvider(LocalPalette provides chatPal) {
-        MaterialTheme(colorScheme = chatColorScheme(themeDark)) {
+        MaterialTheme(colorScheme = chatColorScheme(themeDark), typography = appTypography()) {
             CompositionLocalProvider(LocalContentColor provides chatPal.ink) {
                 ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont())) {
                     ConversationScreenInner(me, conv, startJump, onBack, onLogout, onInfo)

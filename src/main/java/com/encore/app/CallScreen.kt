@@ -119,8 +119,8 @@ private val CallAccent = Color(0xFFFFC400)
 
 private val CallInk = Color(0xFF12141A)
 
-// Swap for your brand font, e.g. FontFamily(Font(R.font.encore_regular), Font(R.font.encore_bold, FontWeight.Bold)).
-private val CallFont: FontFamily = FontFamily.Default
+// the app font (SF Pro Text), same as every other screen
+private val CallFont: FontFamily = SfPro
 
 private const val TriggerFraction = 0.72f
 

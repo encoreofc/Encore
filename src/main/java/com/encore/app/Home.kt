@@ -194,7 +194,7 @@ fun ChatListScreen(
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalPalette provides if (themeDark) ListDark else ListLight) {
-          ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont(), letterSpacing = appTracking)) {
+          ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont())) {
             Column(Modifier.fillMaxSize().background(Ui.bg)) {
                 // header: my avatar (menu), title, compose button
                 Column(Modifier.background(Ui.soft).statusBarsPadding()) {
@@ -421,7 +421,7 @@ private fun ChatRow(
                 val mention = Regex("^@\\w+:?").find(preview)?.value ?: ""
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, letterSpacing = appTrackingSemiBold)) {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
                             append(mention)
                         }
                         append(preview.removePrefix(mention))
@@ -481,7 +481,6 @@ private fun HomeTab(
         }
         Text(
             title, color = color, fontSize = fs(12f), fontWeight = FontWeight.SemiBold,
-            letterSpacing = appTrackingSemiBold,
             modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = 47.2.dp)
         )
     }

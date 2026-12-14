@@ -12,6 +12,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -30,30 +32,37 @@ class Palette(
     val replyCard: Color = soft
 )
 
+// colours from the design (Figma "Colors" page). Names follow the design tokens:
+// white-snow = app background, white = bars/items, white-smoke = input/section background,
+// grey-whisper = borders, grey = secondary text.
 private val LightPalette = Palette(
     dark = false,
-    bg = Color(0xFFFFFFFF),
-    ink = Color(0xFF111111),
+    bg = Color(0xFFFCFCFC),
+    ink = Color(0xFF000000),
     onInk = Color(0xFFFFFFFF),
-    muted = Color(0xFF8A8F98),
-    line = Color(0xFFEFF0F2),
-    soft = Color(0xFFF3F4F6),
-    mine = Color(0xFF111111),
-    onMine = Color(0xFFFFFFFF),
-    theirs = Color(0xFFF3F4F6)
+    muted = Color(0xFF7A7A7A),
+    line = Color(0xFFECEBEB),
+    soft = Color(0xFFFFFFFF),
+    mine = Color(0xFFECEBEB),
+    onMine = Color(0xFF000000),
+    theirs = Color(0xFFFFFFFF),
+    border = Color(0xFFECEBEB),
+    replyCard = Color(0xFFF2F2F2)
 )
 
 private val DarkPalette = Palette(
     dark = true,
-    bg = Color(0xFF0F1114),
-    ink = Color(0xFFF2F3F5),
-    onInk = Color(0xFF111111),
-    muted = Color(0xFF8D939C),
-    line = Color(0xFF23262B),
-    soft = Color(0xFF1C1F24),
-    mine = Color(0xFF3A3F47),
+    bg = Color(0xFF070A0D),
+    ink = Color(0xFFFFFFFF),
+    onInk = Color(0xFF000000),
+    muted = Color(0xFF7A7A7A),
+    line = Color(0xFF1C1E22),
+    soft = Color(0xFF101418),
+    mine = Color(0xFF1C1E22),
     onMine = Color(0xFFFFFFFF),
-    theirs = Color(0xFF1C1F24)
+    theirs = Color(0xFF101418),
+    border = Color(0xFF1C1E22),
+    replyCard = Color(0xFF13151B)
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -107,23 +116,24 @@ fun EncoreTheme(content: @Composable () -> Unit) {
         else -> isSystemInDarkTheme()
     }
     val p = if (dark) DarkPalette else LightPalette
+    // primary = the design's button colours: blue with white text (light), white with blue text (dark)
     val scheme = if (dark) {
         darkColorScheme(
-            primary = p.ink, onPrimary = p.onInk,
+            primary = Color(0xFFFFFFFF), onPrimary = Color(0xFF005FFF),
             background = p.bg, onBackground = p.ink,
             surface = p.bg, onSurface = p.ink,
             surfaceVariant = p.soft, onSurfaceVariant = p.muted,
             surfaceContainer = p.soft, surfaceContainerHigh = p.soft, surfaceContainerLow = p.bg,
-            outline = Color(0xFF3A3F47), error = Color(0xFFFF6B60)
+            outline = p.border, error = Color(0xFFFF3742)
         )
     } else {
         lightColorScheme(
-            primary = p.ink, onPrimary = p.onInk,
+            primary = Color(0xFF005FFF), onPrimary = Color(0xFFFFFFFF),
             background = p.bg, onBackground = p.ink,
             surface = p.bg, onSurface = p.ink,
             surfaceVariant = p.soft, onSurfaceVariant = p.muted,
             surfaceContainer = p.soft, surfaceContainerHigh = p.soft, surfaceContainerLow = p.bg,
-            outline = Color(0xFFD5D7DB), error = Color(0xFFD93025)
+            outline = p.border, error = Color(0xFFFF3742)
         )
     }
 
@@ -135,8 +145,13 @@ fun EncoreTheme(content: @Composable () -> Unit) {
         controller.isAppearanceLightNavigationBars = !dark
     }
 
-    CompositionLocalProvider(LocalPalette provides p) {
-        MaterialTheme(colorScheme = scheme, content = content)
+    // text sizes in the design are fixed, so the phone's font size setting does not scale them
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalPalette provides p,
+        LocalDensity provides Density(density.density, fontScale = 1f)
+    ) {
+        MaterialTheme(colorScheme = scheme, typography = appTypography(), content = content)
     }
 }
 
