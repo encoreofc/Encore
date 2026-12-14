@@ -1,6 +1,13 @@
 package com.encore.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -151,3 +158,14 @@ internal fun MenuEditIcon(color: Color) =
 @Composable
 internal fun MenuDeleteIcon(color: Color) =
     TracedIcon("M4,7 H20 M10,11 V17 M14,11 V17 M6,7 L7,21 H17 L18,7 M9,7 V3 H15 V7", color, 24f, 24f, 24f, 1.9f, round = true)
+
+// a tap with no square ripple: while it is pressed the button just gets a little paler
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.tap(onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    return this
+        .alpha(if (pressed) 0.55f else 1f)
+        .combinedClickable(interactionSource = src, indication = null, onLongClick = onLongClick, onClick = onClick)
+}

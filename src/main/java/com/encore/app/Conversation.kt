@@ -93,7 +93,7 @@ private fun ConversationHeader(
             .fillMaxWidth()
             .height(58.dp)
             .background(Ui.soft)
-            .clickable { onInfo() }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onInfo() }
     ) {
         Row(
             modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 64.dp),
@@ -127,7 +127,7 @@ private fun ConversationHeader(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .size(60.dp, 58.dp)
-                .clickable(onClick = onBack)
+                .tap(onClick = onBack)
         ) {
             Box(Modifier.offset(x = 12.5.dp, y = 21.5.dp)) { BackChevron(Ui.ink) }
             if (others > 0) {
@@ -156,7 +156,7 @@ private fun ConversationHeader(
                 .align(Alignment.CenterEnd)
                 .padding(end = 9.dp)
                 .size(40.dp)
-                .combinedClickable(onClick = onInfo, onLongClick = onCall)
+                .tap(onLongClick = onCall, onClick = onInfo)
         ) {
             ChatAvatar(id, name, 40.dp, isGroup, members)
             if (online) {
@@ -203,12 +203,12 @@ private fun Composer(
             verticalAlignment = Alignment.Bottom
         ) {
             Box(
-                modifier = Modifier.size(42.dp, 44.dp).clickable(onClick = onAttach),
+                modifier = Modifier.size(42.dp, 44.dp).tap(onClick = onAttach),
                 contentAlignment = Alignment.Center
             ) { ClipIcon(Ui.muted) }
             // the bolt opens the sticker panel; while it is open it turns into a keyboard button
             Box(
-                modifier = Modifier.size(24.dp, 44.dp).clickable(onClick = onSticker),
+                modifier = Modifier.size(24.dp, 44.dp).tap(onClick = onSticker),
                 contentAlignment = Alignment.Center
             ) {
                 Crossfade(panelOpen, animationSpec = tween(150), label = "stk") { open ->
@@ -251,9 +251,9 @@ private fun Composer(
             Box(
                 modifier = Modifier
                     .size(40.dp, 44.dp)
-                    .combinedClickable(
-                        onClick = { if (has) st.send() },
-                        onLongClick = { if (!has) voice.onMicClick() }
+                    .tap(
+                        onLongClick = { if (!has) voice.onMicClick() },
+                        onClick = { if (has) st.send() }
                     ),
                 contentAlignment = Alignment.Center
             ) {
