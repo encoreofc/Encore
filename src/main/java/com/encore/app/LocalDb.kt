@@ -337,7 +337,7 @@ fun MsgItem.toEntity(): MessageEntity {
 
 fun ConvEntity.toConv(): Conv {
     val peer: Peer? = when {
-        type == "group" -> Peer(id, "", title ?: "Group", null, avatarKey)
+        type != "dm" -> Peer(id, "", title ?: "Group", null, avatarKey)
         peerId != null -> Peer(peerId, peerUsername ?: "", peerName ?: "", peerSeen, peerAvatar)
         else -> null
     }
@@ -347,7 +347,7 @@ fun ConvEntity.toConv(): Conv {
 
 fun Conv.toEntity(): ConvEntity {
     val p = peer
-    val group = type == "group"
+    val group = type != "dm" // groups and channels keep a title and picture
     return ConvEntity(
         id = id,
         type = type,

@@ -71,7 +71,7 @@ object Sync {
         list.map { e ->
             val c = e.toConv()
             // avatars are cached in memory by Api; fill them from the database so they show before the network answers
-            if (c.type == "group") Avatars.put(c.id, "g", e.avatarKey)
+            if (c.type != "dm") Avatars.put(c.id, "g", e.avatarKey)
             else if (c.peer != null) Avatars.put(c.peer.id, "u", e.peerAvatar)
             c
         }

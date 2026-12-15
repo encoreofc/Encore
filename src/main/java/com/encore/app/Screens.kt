@@ -8,6 +8,8 @@ sealed interface Route {
     data object MyProfile : Route
     data class UserInfo(val conv: Conv) : Route
     data object NewGroup : Route
+    data object NewChannel : Route
+    data object FindChannels : Route
     data class GroupInfo(val conv: Conv) : Route
     data object Search : Route
     data object Settings : Route
@@ -43,19 +45,29 @@ fun ChatApp(me: User, onLogout: () -> Unit) {
             onLogout = onLogout,
             onProfile = { stack.add(Route.MyProfile) },
             onNewGroup = { stack.add(Route.NewGroup) },
+            onNewChannel = { stack.add(Route.NewChannel) },
+            onFindChannels = { stack.add(Route.FindChannels) },
             onSearch = { stack.add(Route.Search) },
             onBots = { stack.add(Route.Bots) },
             onSettings = { stack.add(Route.Settings) },
             onStories = { g, gi, si -> stack.add(Route.StoryViewer(g, gi, si)) },
             onAddStory = { stack.add(Route.StoryCreate) }
         )
-        is Route.Chat -> ConversationScreen(
+        is Route.Chat -> if (top.conv.type == "channel") ChannelScreen(top.conv, onBack = { back() }) else ConversationScreen(
             me, top.conv, top.jump,
             onBack = { back() },
             onLogout = onLogout,
             onInfo = {
                 stack.add(if (top.conv.type == "group") Route.GroupInfo(top.conv) else Route.UserInfo(top.conv))
             }
+        )
+        Route.NewChannel -> NewChannelScreen(
+            onBack = { back() },
+            onCreated = { c -> back(); stack.add(Route.Chat(c)) }
+        )
+        Route.FindChannels -> FindChannelsScreen(
+            onBack = { back() },
+            onOpen = { c -> back(); stack.add(Route.Chat(c)) }
         )
         Route.MyProfile -> ProfileScreen(me, onBack = { back() }, onLogout = onLogout)
         is Route.UserInfo -> UserPageScreen(

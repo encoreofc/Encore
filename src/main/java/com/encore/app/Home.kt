@@ -77,6 +77,8 @@ fun ChatListScreen(
     onLogout: () -> Unit,
     onProfile: () -> Unit,
     onNewGroup: () -> Unit,
+    onNewChannel: () -> Unit,
+    onFindChannels: () -> Unit,
     onSearch: () -> Unit,
     onBots: () -> Unit,
     onSettings: () -> Unit,
@@ -163,7 +165,7 @@ fun ChatListScreen(
 
     // green dot: ask presence for the newest 20 direct chats every 30 seconds
     var online by remember { mutableStateOf(emptySet<String>()) }
-    val peers = chats.filter { it.type != "group" }.mapNotNull { it.peer?.id }.take(20)
+    val peers = chats.filter { it.type == "dm" }.mapNotNull { it.peer?.id }.take(20)
     LaunchedEffect(peers) {
         while (true) {
             runIo({ peers.filter { runCatching { Api.presence(it).first }.getOrDefault(false) }.toSet() }) { r ->
@@ -282,6 +284,8 @@ fun ChatListScreen(
                                     append(name)
                                 }
                                 ChatRow(c, title, name, text, time, null, p?.id in online, false, onStories) { onOpen(c) }
+                            } else if (c.type == "channel") {
+                                ChatRow(c, AnnotatedString(name), name, text, time, null, false, true, onStories) { swiped = null; onOpen(c) }
                             } else {
                                 // as in the design: unread or read by them = blue double tick, otherwise grey single
                                 val blue = if (mine) c.id in readChats else c.unread > 0
@@ -351,9 +355,13 @@ fun ChatListScreen(
                 sheet = false
                 addContact = true
             }
-            SheetRow(Icons.Default.Star, "New Community", "Join the community around you") {
+            SheetRow(Icons.Default.Star, "New Channel", "Share posts with people who follow you") {
                 sheet = false
-                soon.show("Communities")
+                onNewChannel()
+            }
+            SheetRow(Icons.Default.Search, "Find Channels", "Follow a public channel") {
+                sheet = false
+                onFindChannels()
             }
             Spacer(Modifier.height(8.dp))
             Button(

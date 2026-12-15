@@ -196,7 +196,12 @@ object Api {
         val type = o.optString("type", "dm")
         val id = o.getString("id")
         val lm = o.optJSONObject("last_message")
-        val peer: Peer? = if (type == "group") {
+        val channel = o.optJSONObject("channel")
+        val peer: Peer? = if (type == "channel") {
+            val key = channel?.s("avatar_key") ?: o.s("avatar_key")
+            Avatars.put(id, "g", key)
+            Peer(id, "", channel?.s("title") ?: o.s("title") ?: "Channel", null, key)
+        } else if (type == "group") {
             val key = o.s("avatar_key")
             Avatars.put(id, "g", key)
             Peer(id, "", o.s("title") ?: "Group", null, key)
@@ -214,7 +219,7 @@ object Api {
             peerRead = o.s("peer_read") ?: "",
             updatedAt = o.optLong("updated_at"),
             type = type,
-            memberCount = o.optInt("member_count"),
+            memberCount = channel?.optInt("subscribers") ?: o.optInt("member_count"),
             muted = o.optBoolean("muted")
         )
     }

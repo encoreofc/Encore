@@ -69,7 +69,7 @@ fun CreateGroupScreen(onBack: () -> Unit, onCreated: (Conv) -> Unit) {
     // without a search: my contacts and the people I already chat with
     val me = Session.user?.id
     val known = ContactsStore.sorted().map { Pick(it.id, it.username, it.name) } +
-        (chatsState ?: emptyList()).filter { it.type != "group" }.mapNotNull { it.peer }
+        (chatsState ?: emptyList()).filter { it.type == "dm" }.mapNotNull { it.peer }
             .map { Pick(it.id, it.username, ContactsStore.nameFor(it.id, it.displayName)) }
     val people = (
         known.filter { needle.isEmpty() || it.name.lowercase().contains(needle) || it.username.lowercase().contains(needle) } +
